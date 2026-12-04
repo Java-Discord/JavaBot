@@ -1,6 +1,9 @@
 package net.discordjug.javabot.util;
 
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.BasicStroke;
+import java.awt.Font;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
@@ -14,7 +17,7 @@ public class Plotter {
 	private static final int GRID_LINES = 5;
 	private static final int BAR_LABEL_MARGIN = 34;
 	private static final int BAR_LABEL_HEIGHT = 42;
-	private static final int BAR_LABEL_BOTTOM_MARGIN = 65;
+	private static final int BAR_LABEL_BOTTOM_MARGIN = 25;
 	private static final int TITLE_FONT_SIZE = 57;
 	private static final int SUBTITLE_FONT_SIZE = 27;
 	private static final int AXIS_FONT_SIZE = 24;
@@ -22,7 +25,7 @@ public class Plotter {
 	private static final int AXIS_LABEL_MARGIN_LEFT = (int) (WIDTH * 0.045);           // 4.5%
 	private static final int GRAPH_MARGIN_LEFT = (int) (WIDTH * 0.05);                 // 5%
 	private static final int GRAPH_MARGIN_RIGHT = (int) (WIDTH * 0.02);                // 2%
-	private static final int AXIS_LABEL_MARGIN_BOTTOM = (int) (HEIGHT * 0.043);        // 4.3%
+	private static final int AXIS_LABEL_MARGIN_BOTTOM = (int) (HEIGHT * 0.033);        // 3.3%
 	private static final int HEADING_MARGIN_TOP = (int) (HEIGHT * 0.06);               // 6%
 	private static final int SUBHEADING_MARGIN_TOP = (int) (HEIGHT * 0.09);            // 9%
 	private static final int GRAPH_MARGIN_TOP = (int) (HEIGHT * 0.15);                 // 15%
@@ -34,6 +37,11 @@ public class Plotter {
 	private static final int ARC_SIZE = 18;
 	private static final double BAR_WIDTH_RATIO = 0.42;
 	private static final int BAR_WIDTH_MAX = 110;
+	private static final Font TITLE_FONT = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", TITLE_FONT_SIZE).orElseThrow();
+	private static final Font SUBTITLE_FONT = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", SUBTITLE_FONT_SIZE).orElseThrow();
+	private static final Font AXIS_FONT = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", AXIS_FONT_SIZE).orElseThrow();
+	private static final Font AXIS_LABEL_FONT = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", LABEL_SIZE).orElseThrow();
+	private static final Font BAR_LABEL_FONT = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", VALUE_SIZE).orElseThrow();
 
 	private final Color borderColor;
 	private final Color backgroundColor;
@@ -47,27 +55,6 @@ public class Plotter {
 	private final String titleText;
 	private final String subtitleText;
 	private final List<Pair<String, Bar>> entries;
-
-	/**
-	 * Creates the plotter.
-	 *
-	 * @param entries      a list of all data points to plot, each represented as a {@link Pair} consisting of the name and value of the data point
-	 * @param titleText    the title of the plot
-	 * @param subtitleText the subtitle of plot
-	 */
-	public Plotter(List<Pair<String, Bar>> entries, String titleText, String subtitleText) {
-		this.entries = entries;
-		this.titleText = titleText;
-		this.subtitleText = subtitleText;
-		borderColor = Color.BLACK;
-		backgroundColor = Color.decode("#EAEDF5");
-		gridLineColor = Color.decode("#B2B2B2");
-		gridLineColorStrong = Color.decode("#606061");
-		textColor = Color.decode("#2D2D2D");
-		textColorMuted = Color.decode("#42474D");
-		textColorDim = Color.decode("#59616D");
-		barLabelColor = Color.decode("#D9D9D9");
-	}
 
 	/**
 	 * Creates the plotter.
@@ -118,15 +105,12 @@ public class Plotter {
 	}
 
 	private void drawHeadings(Graphics2D graphics2D) {
-		Font titleFont = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", TITLE_FONT_SIZE).orElseThrow();
-		Font subtitleFont = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", SUBTITLE_FONT_SIZE).orElseThrow();
-
 		graphics2D.setColor(textColor);
-		graphics2D.setFont(titleFont);
+		graphics2D.setFont(TITLE_FONT);
 		graphics2D.drawString(titleText, HEADING_MARGIN_LEFT, HEADING_MARGIN_TOP);
 
 		graphics2D.setColor(textColorMuted);
-		graphics2D.setFont(subtitleFont);
+		graphics2D.setFont(SUBTITLE_FONT);
 		graphics2D.drawString(subtitleText, HEADING_MARGIN_LEFT, SUBHEADING_MARGIN_TOP);
 
 	}
@@ -137,7 +121,10 @@ public class Plotter {
 	}
 
 	private void drawGraph(Graphics2D graphics2D) {
-		double maxValue = entries.stream().map(Pair::second).mapToDouble(Bar::sum).max().orElse(0);
+		double maxValue = entries.stream()
+				.map(Pair::second)
+				.mapToDouble(Bar::sum)
+				.max().orElse(0);
 
 		if (maxValue == 0) {
 			return;
@@ -149,9 +136,8 @@ public class Plotter {
 	}
 
 	private void drawGridLines(Graphics2D graphics2D, double axisMax) {
-		Font axisFont = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", AXIS_FONT_SIZE).orElseThrow();
 		graphics2D.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));    // Use a 2px stroke because a line is between pixels.
-		graphics2D.setFont(axisFont);
+		graphics2D.setFont(AXIS_FONT);
 
 		for (int i = 0; i <= GRID_LINES; i++) {
 			double fraction = (double) i / GRID_LINES;
@@ -171,7 +157,6 @@ public class Plotter {
 	private void drawBars(Graphics2D graphics2D, double axisMax) {
 		int count = entries.size();
 		int slotWidth = GRAPH_WIDTH / count;
-		Font labelFont = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", LABEL_SIZE).orElseThrow();
 
 		for (int i = 0; i < count; i++) {
 			Pair<String, Bar> entry = entries.get(i);
@@ -184,7 +169,7 @@ public class Plotter {
 			drawBarLabel(graphics2D, axisMax, centerX, bar);
 			drawSegmentedBars(graphics2D, bar, barX, barWidth, axisMax);
 
-			graphics2D.setFont(labelFont);
+			graphics2D.setFont(AXIS_LABEL_FONT);
 			graphics2D.setColor(textColorMuted);
 
 			String label = entry.first();
@@ -198,17 +183,16 @@ public class Plotter {
 		int totalBarHeight = (int) (GRAPH_HEIGHT * (barTotal / axisMax));
 		int barLabelY = barBottom - totalBarHeight - BAR_LABEL_BOTTOM_MARGIN;
 
-		Font valueFont = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", VALUE_SIZE).orElseThrow();
-		graphics2D.setFont(valueFont);
+		graphics2D.setFont(BAR_LABEL_FONT);
 
 		String totalText = formatValue(barTotal);
 		int textWidth = graphics2D.getFontMetrics().stringWidth(totalText);
 		int barLabelWidth = textWidth + BAR_LABEL_MARGIN;
 
 		graphics2D.setColor(barLabelColor);
-		graphics2D.fillRoundRect(centerX - barLabelWidth / 2, barLabelY, barLabelWidth, BAR_LABEL_HEIGHT, ARC_SIZE, ARC_SIZE);
+		graphics2D.fillRoundRect(centerX - barLabelWidth / 2, barLabelY - BAR_LABEL_HEIGHT, barLabelWidth, BAR_LABEL_HEIGHT, ARC_SIZE, ARC_SIZE);
 		graphics2D.setColor(textColor);
-		drawStringCentered(graphics2D,totalText,centerX, barLabelY + 29);
+		drawStringCentered(graphics2D,totalText,centerX, barLabelY - (BAR_LABEL_HEIGHT / 2));
 	}
 
 	private void drawSegmentedBars(Graphics2D graphics2D, Bar bar,int barX, int barWidth, double axisMax) {
@@ -236,7 +220,8 @@ public class Plotter {
 
 	private void drawStringCentered(Graphics2D graphics2D,String text,int x, int y){
 		int textWidth = graphics2D.getFontMetrics().stringWidth(text);
-		graphics2D.drawString(text,x- textWidth / 2, y);
+		int textHeight = graphics2D.getFontMetrics().getAscent();
+		graphics2D.drawString(text,x - textWidth / 2, y + textHeight / 2);
 	}
 
 	private String formatValue(double value) {

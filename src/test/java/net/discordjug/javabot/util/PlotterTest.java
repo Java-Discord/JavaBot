@@ -13,44 +13,52 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 public class PlotterTest {
     @Test
-    public void ImageDifferenceTest() throws IOException{
-        List<Pair<String, Plotter.Bar>> testData = testData0();
-        BufferedImage generatedImage = new Plotter(testData, "General helper statistics","subtitle").plot();
+    public void ImageDifferenceTestBigData() throws IOException{
+        List<Pair<String, Plotter.Bar>> testData = getBigTestData();
+        BufferedImage generatedImage = new Plotter(testData, "General helper statistics","subtitle", false).plot();
         BufferedImage expectedImage = readImage("PlotterTestImages/PlotterTest-Light.png");
 
-        assertTrue(assertImagesAreEqual(generatedImage,expectedImage));
+        assertImagesAreEqual(generatedImage,expectedImage);
     }
 
     @Test
     public void ImageDifferenceTestDarkMode() throws IOException{
-        List<Pair<String, Plotter.Bar>> testData = testData0();
+        List<Pair<String, Plotter.Bar>> testData = getBigTestData();
         BufferedImage generatedImage = new Plotter(testData, "General helper statistics","subtitle",true).plot();
         BufferedImage expectedImage = readImage("PlotterTestImages/PlotterTest-Dark.png");
 
-        assertTrue(assertImagesAreEqual(generatedImage,expectedImage));
+        assertImagesAreEqual(generatedImage,expectedImage);
     }
 
     @Test
     public void ImageDifferenceTestLessData() throws IOException{
-        List<Pair<String, Plotter.Bar>> testData = testData1();
-        BufferedImage generatedImage = new Plotter(testData, "General helper statistics","subtitle").plot();
+        List<Pair<String, Plotter.Bar>> testData = getSmallTestData();
+        BufferedImage generatedImage = new Plotter(testData, "General helper statistics","subtitle", false).plot();
         BufferedImage expectedImage = readImage("PlotterTestImages/PlotterTest-LessData.png");
 
-        assertTrue(assertImagesAreEqual(generatedImage,expectedImage));
+        assertImagesAreEqual(generatedImage,expectedImage);
+    }
+
+    @Test
+    public void ImageDifferenceTestSingleBarData() throws IOException{
+        List<Pair<String, Plotter.Bar>> testData = getSingleBarTestData();
+        BufferedImage generatedImage = new Plotter(testData, "General helper statistics","subtitle", true).plot();
+        BufferedImage expectedImage = readImage("PlotterTestImages/PlotterTest-SingleBar.png");
+
+        assertImagesAreEqual(generatedImage,expectedImage);
     }
 
     @Test
     public void ImageDifferenceTestNoData() throws IOException{
-        List<Pair<String, Plotter.Bar>> testData = testData2();
-        BufferedImage generatedImage = new Plotter(testData, "General helper statistics","subtitle").plot();
+        List<Pair<String, Plotter.Bar>> testData = getEmptyTextData();
+        BufferedImage generatedImage = new Plotter(testData, "General helper statistics","subtitle", false).plot();
         BufferedImage expectedImage = readImage("PlotterTestImages/PlotterTest-NoData.png");
 
-        assertTrue(assertImagesAreEqual(generatedImage,expectedImage));
+        assertImagesAreEqual(generatedImage,expectedImage);
     }
 
     private BufferedImage readImage(String fileName) throws IOException{
@@ -59,7 +67,7 @@ public class PlotterTest {
         return image;
     }
 
-    public static boolean assertImagesAreEqual(BufferedImage actualImage, BufferedImage expectedImage) throws IOException {
+    public static void assertImagesAreEqual(BufferedImage actualImage, BufferedImage expectedImage) throws IOException {
         assertNotNull(actualImage, "Generated Image is Null.");
         assertNotNull(expectedImage, "Expected Image is Null.");
 
@@ -70,10 +78,12 @@ public class PlotterTest {
 
         for (int y = 0; y < actualImage.getHeight(); y++) {
             for (int x = 0; x < actualImage.getWidth(); x++) {
-                assertEquals(actualImage.getRGB(x, y),expectedImage.getRGB(x, y),() -> "Image does not match.\nActual image:"+actualImageBase64);
+                int px = x;
+                int py = y;
+                assertEquals(actualImage.getRGB(x, y),expectedImage.getRGB(x, y),() -> "Image does not match.At: "+ px +", "+ py +"\nActual image:"+actualImageBase64);
             }
         }
-        return true;
+
     }
 
     private static String convertToBase64(BufferedImage image) throws IOException {
@@ -82,7 +92,7 @@ public class PlotterTest {
         return Base64.getEncoder().encodeToString(out.toByteArray());
     }
 
-    private static List<Pair<String, Plotter.Bar>> testData0() {
+    private static List<Pair<String, Plotter.Bar>> getBigTestData() {
         Color yellow = new Color(249,199,79);
         Color red = new Color(249,80,110);
         Color grey = new Color(108,114,128);
@@ -166,7 +176,7 @@ public class PlotterTest {
         return entries;
     }
 
-    private static List<Pair<String, Plotter.Bar>> testData1() {
+    private static List<Pair<String, Plotter.Bar>> getSmallTestData() {
         Color yellow = new Color(249,199,79);
         Color red = new Color(249,80,110);
         Color grey = new Color(108,114,128);
@@ -199,7 +209,27 @@ public class PlotterTest {
         return entries;
     }
 
-    private static List<Pair<String, Plotter.Bar>> testData2() {
+    private static List<Pair<String, Plotter.Bar>> getSingleBarTestData() {
+        Color yellow = new Color(249,199,79);
+
+        List<Pair<String, Plotter.Bar>> entries = Arrays.asList(
+                new Pair<>("SEP '26", new Plotter.Bar(Arrays.asList(
+                        new Pair<>(yellow, 145.6)
+                ))),
+                new Pair<>("OCT '26", new Plotter.Bar(Arrays.asList(
+                        new Pair<>(yellow, 1630.9)
+                ))),
+                new Pair<>("NOV '26", new Plotter.Bar(Arrays.asList(
+                        new Pair<>(yellow, 1383.6)
+                ))),
+                new Pair<>("DEC '2026", new Plotter.Bar(Arrays.asList(
+                        new Pair<>(yellow, 726.5)
+                )))
+        );
+        return entries;
+    }
+
+    private static List<Pair<String, Plotter.Bar>> getEmptyTextData() {
         return new ArrayList<Pair<String, Plotter.Bar>>();
     }
 }
