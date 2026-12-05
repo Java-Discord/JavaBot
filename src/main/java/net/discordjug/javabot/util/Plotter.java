@@ -15,7 +15,7 @@ public class Plotter {
 	private static final int HEIGHT = 1500;
 
 	private static final int GRID_LINES = 5;
-	private static final int BAR_LABEL_HORIZONTAL_PADDING = 34;
+	private static final int BAR_LABEL_HORIZONTAL_PADDING = 34;						   // it represents the sum of the left and right padding of the text within the label(s)
 	private static final int BAR_LABEL_HEIGHT = 42;
 	private static final int BAR_LABEL_BOTTOM_MARGIN = 25;
 	private static final int TITLE_FONT_SIZE = 57;
@@ -25,7 +25,7 @@ public class Plotter {
 	private static final int AXIS_LABEL_MARGIN_LEFT = (int) (WIDTH * 0.045);           // 4.5%
 	private static final int GRAPH_MARGIN_LEFT = (int) (WIDTH * 0.05);                 // 5%
 	private static final int GRAPH_MARGIN_RIGHT = (int) (WIDTH * 0.02);                // 2%
-	private static final int AXIS_LABEL_MARGIN_BOTTOM = (int) (HEIGHT * 0.033);        // 3.3%
+	private static final int AXIS_LABEL_MARGIN_BOTTOM = (int) (HEIGHT * 0.033);        // 3.3%   it represents the amount of horizontal space between the bottom of the bar and the center of the label
 	private static final int HEADING_MARGIN_TOP = (int) (HEIGHT * 0.06);               // 6%
 	private static final int SUBHEADING_MARGIN_TOP = (int) (HEIGHT * 0.09);            // 9%
 	private static final int GRAPH_MARGIN_TOP = (int) (HEIGHT * 0.15);                 // 15%
