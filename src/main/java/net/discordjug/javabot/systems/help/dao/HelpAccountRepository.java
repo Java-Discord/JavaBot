@@ -113,7 +113,7 @@ public class HelpAccountRepository {
 				return cs.executeLargeUpdate();
 			}
 		});
-		log.info("Removed {} experience from all Help Accounts. {} rows affected.", change, rows);
+		log.debug("Removed {} experience from all Help Accounts. {} rows affected.", change, rows);
 	}
 
 	private @NotNull HelpAccount read(@NotNull ResultSet rs) throws SQLException {

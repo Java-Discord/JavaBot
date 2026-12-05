@@ -71,7 +71,7 @@ public class HelpForumUpdater {
 					post.getManager().setArchived(true).queue();
 					sendDMDormantInfoIfEnabled(post, config);
 					experienceService.addMessageBasedHelpXP(post, false);
-					log.info("Archived forum thread '{}' (by {}) for inactivity (last message sent {} minutes ago)",
+					log.debug("Archived forum thread '{}' (by {}) for inactivity (last message sent {} minutes ago)",
 							post.getName(), post.getOwnerId(), minutesAgo);
 					
 				});

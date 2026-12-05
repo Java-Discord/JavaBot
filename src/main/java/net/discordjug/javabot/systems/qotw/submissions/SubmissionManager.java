@@ -97,7 +97,7 @@ public class SubmissionManager {
 					});
 				}, e -> log.error("Could not create submission thread for member {}. ", UserUtils.getUserTag(member.getUser()), e)
 		);
-		log.info("Opened new Submission Thread for User {}", UserUtils.getUserTag(member.getUser()));
+		log.debug("Opened new Submission Thread for User {}", UserUtils.getUserTag(member.getUser()));
 		return Responses.success(event.getHook(), "Submission Thread created", "Successfully created a new private Thread for your submission.");
 	}
 

@@ -102,7 +102,7 @@ public class MessageCache {
 		}
 		cacheRepository.replaceWithList(new ArrayList<>(cache));
 		messageCount = 0;
-		log.info("Synchronized Database with local Cache.");
+		log.debug("Synchronized Database with local Cache.");
 	}
 
 	/**

@@ -27,7 +27,7 @@ public class ImageCache {
 	 * @param name  The name of the image.
 	 */
 	public static void cacheImage(String name, BufferedImage image) {
-		log.info("Added Image to Cache: {}", name);
+		log.debug("Added Image to Cache: {}", name);
 		cache.put(name, image);
 	}
 
@@ -38,7 +38,7 @@ public class ImageCache {
 	 * @return A {@link BufferedImage}.
 	 */
 	public static BufferedImage getCachedImage(String name) {
-		log.info("Retrieved Image from Cache: {}", name);
+		log.debug("Retrieved Image from Cache: {}", name);
 		return cache.get(name);
 	}
 
