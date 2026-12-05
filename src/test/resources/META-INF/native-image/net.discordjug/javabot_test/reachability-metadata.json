@@ -2,6 +2,9 @@
   "resources": [
     {
       "glob": "/*.txt"
+    },
+    {
+      "glob": "/PlotterTestImages/*.png"
     }
   ]
 }

@@ -15,7 +15,7 @@ public class Plotter {
 	private static final int HEIGHT = 1500;
 
 	private static final int GRID_LINES = 5;
-	private static final int BAR_LABEL_MARGIN = 34;
+	private static final int BAR_LABEL_HORIZONTAL_PADDING = 34;
 	private static final int BAR_LABEL_HEIGHT = 42;
 	private static final int BAR_LABEL_BOTTOM_MARGIN = 25;
 	private static final int TITLE_FONT_SIZE = 57;
@@ -187,7 +187,7 @@ public class Plotter {
 
 		String totalText = formatValue(barTotal);
 		int textWidth = graphics2D.getFontMetrics().stringWidth(totalText);
-		int barLabelWidth = textWidth + BAR_LABEL_MARGIN;
+		int barLabelWidth = textWidth + BAR_LABEL_HORIZONTAL_PADDING;
 
 		graphics2D.setColor(barLabelColor);
 		graphics2D.fillRoundRect(centerX - barLabelWidth / 2, barLabelY - BAR_LABEL_HEIGHT, barLabelWidth, BAR_LABEL_HEIGHT, ARC_SIZE, ARC_SIZE);

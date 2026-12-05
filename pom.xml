@@ -167,6 +167,19 @@
 						<buildArg>-H:+ForeignAPISupport</buildArg>
 					</buildArgs>
 				</configuration>
+				<executions>
+					<execution>
+						<id>native-test</id>
+						<goals>
+							<goal>test</goal>
+						</goals>
+						<configuration>
+							<runtimeArgs>
+								<runtimeArg>-Djava.home=${java.home}</runtimeArg>
+							</runtimeArgs>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
