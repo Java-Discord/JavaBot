@@ -170,9 +170,6 @@
 				<executions>
 					<execution>
 						<id>native-test</id>
-						<goals>
-							<goal>test</goal>
-						</goals>
 						<configuration>
 							<runtimeArgs>
 								<runtimeArg>-Djava.home=${java.home}</runtimeArg>
