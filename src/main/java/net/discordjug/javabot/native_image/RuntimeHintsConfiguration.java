@@ -1,4 +1,4 @@
-package net.discordjug.javabot;
+package net.discordjug.javabot.native_image;
 
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -18,7 +18,16 @@ import net.discordjug.javabot.data.config.guild.ModerationConfig;
 import net.discordjug.javabot.data.config.guild.QOTWConfig;
 import net.discordjug.javabot.data.config.guild.ServerLockConfig;
 import net.discordjug.javabot.data.config.guild.StarboardConfig;
+import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Member;
+import net.dv8tion.jda.api.entities.Role;
+import net.dv8tion.jda.api.entities.ScheduledEvent;
 import net.dv8tion.jda.api.entities.SoundboardSound;
+import net.dv8tion.jda.api.entities.User;
+import net.dv8tion.jda.api.entities.channel.attribute.IGuildChannelContainer;
+import net.dv8tion.jda.api.entities.channel.forums.ForumTag;
+import net.dv8tion.jda.api.entities.emoji.RichCustomEmoji;
+import net.dv8tion.jda.api.entities.sticker.GuildSticker;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.internal.entities.GuildVoiceStateImpl;
 import net.dv8tion.jda.internal.requests.restaction.PermOverrideData;
@@ -64,8 +73,23 @@ public class RuntimeHintsConfiguration implements RuntimeHintsRegistrar {
 		
 		// JDA needs to be able to access listener methods
 		hints.reflection().registerType(ListenerAdapter.class, MemberCategory.INVOKE_PUBLIC_METHODS);
+		registerTypesWithoutMembers(hints,
+				GuildVoiceStateImpl[].class,
+				SoundboardSound[].class,
+				SoundboardSound[].class,
+				Guild[].class,
+				Member[].class,
+				Role[].class,
+				ScheduledEvent[].class,
+				IGuildChannelContainer.class,
+				ForumTag[].class,
+				RichCustomEmoji[].class,
+				GuildSticker[].class,
+				User[].class);
 		
-		hints.reflection().registerType(ThreadPoolExecutor.class, MemberCategory.INVOKE_PUBLIC_METHODS);
+		for (Class<?> cl : WebhookEmbed.class.getClasses()) {
+			hints.reflection().registerType(cl,  MemberCategory.ACCESS_DECLARED_FIELDS, MemberCategory.INVOKE_PUBLIC_METHODS);
+		}
 		
 		// caffeine
 		hints.reflection().registerTypeIfPresent(getClass().getClassLoader(), "com.github.benmanes.caffeine.cache.SSW", MemberCategory.INVOKE_DECLARED_METHODS, MemberCategory.INVOKE_DECLARED_CONSTRUCTORS);
@@ -79,18 +103,18 @@ public class RuntimeHintsConfiguration implements RuntimeHintsRegistrar {
             // FontConfigManager is only supported on Linux
 		}
 		
-		for (Class<?> cl : WebhookEmbed.class.getClasses()) {
-			hints.reflection().registerType(cl,  MemberCategory.ACCESS_DECLARED_FIELDS, MemberCategory.INVOKE_PUBLIC_METHODS);
-		}
-		
-		hints.reflection().registerType(GuildVoiceStateImpl[].class, MemberCategory.UNSAFE_ALLOCATED);
-		hints.reflection().registerType(SoundboardSound[].class, MemberCategory.UNSAFE_ALLOCATED);
-		
 		try {
 			// allow shutting down when bot shuts down
 			hints.reflection().registerMethod(ScheduledThreadPoolExecutor.class.getMethod("shutdown"), ExecutableMode.INVOKE);
 		} catch (NoSuchMethodException e) {
 			throw new RuntimeException(e);
+		}
+		hints.reflection().registerType(ThreadPoolExecutor.class, MemberCategory.INVOKE_PUBLIC_METHODS);
+	}
+	
+	private void registerTypesWithoutMembers(RuntimeHints hints, Class<?>... types) {
+		for (Class<?> type : types) {
+			hints.reflection().registerType(type);
 		}
 	}
 }
