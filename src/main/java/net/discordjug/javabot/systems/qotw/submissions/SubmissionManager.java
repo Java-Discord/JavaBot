@@ -143,22 +143,19 @@ public class SubmissionManager {
 			if (config.getSubmissionChannel().getThreadChannels().size() <= 1) {
 				Optional<ThreadChannel> newestPostOptional = config.getSubmissionsForumChannel().getThreadChannels()
 						.stream().max(Comparator.comparing(ThreadChannel::getTimeCreated));
-				newestPostOptional.ifPresent(p -> {
-					p.getManager().setAppliedTags().queue();
-					MessageChannelUnion channel = event
-						.getChannel();
-					channel
-						.sendMessageFormat("All submissions have been reviewed!")
+
+				newestPostOptional.ifPresent(p -> p.getManager().setAppliedTags().queue());
+
+				MessageChannelUnion channel = event.getChannel();
+				channel.sendMessageFormat("All submissions have been reviewed!")
 						.queue(msg -> {
-							if(channel.getType().isThread()) {
-								channel.asThreadChannel().getManager().setLocked(true).queue();
+							if (channel.getType().isThread()) {
+								channel.asThreadChannel().getManager()
+										.setLocked(true)
+										.setArchived(true)
+										.queue();
 							}
 						});
-				});
-				MessageChannelUnion reviewChannel = event.getChannel();
-				if (reviewChannel.getType().isThread()) {
-					reviewChannel.asThreadChannel().getManager().setArchived(true).queue();
-				}
 			}
 			event.getHook().editOriginalComponents(ActionRow.of(Button.secondary("dummy", "%s by %s".formatted(status.getVerb(), UserUtils.getUserTag(event.getUser()))).asDisabled())).queue();
 		});
