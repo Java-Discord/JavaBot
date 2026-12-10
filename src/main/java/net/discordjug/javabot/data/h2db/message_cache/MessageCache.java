@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ExecutorService;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
@@ -221,20 +222,38 @@ public class MessageCache {
 						after.getContentRaw().length(),
 						MessageEmbed.VALUE_MAX_LENGTH)), false);
 		if(before.getAttachments().size() != after.getAttachments().size()) {
-			eb.addField("Deleted Attachments",
-					before
-						.getAttachments()
-						.stream()
-						.filter(attachment -> after//not present in 'after'
-								.getAttachments()
-								.stream()
-								.map(Attachment::getUrl)
+			addFieldIfNotEmpty(eb, "Added Attachments", 
+					streamDiscordAttachmentURLs(after)
+					.filter(attachment -> streamCachedAttachmentURLs(before)
+							.noneMatch(attachment::equals))
+					.collect(Collectors.joining("\n")));
+			addFieldIfNotEmpty(eb, "Deleted Attachments", 
+					streamCachedAttachmentURLs(before)
+						.filter(attachment -> streamDiscordAttachmentURLs(after)
 								.noneMatch(attachment::equals))
-						.collect(Collectors.joining("\n")),
-						false);
+						.collect(Collectors.joining("\n")));
 		}
 		return eb
 				.build();
+	}
+
+	private Stream<String> streamCachedAttachmentURLs(CachedMessage before) {
+		return before
+			.getAttachments()
+			.stream();
+	}
+
+	private Stream<String> streamDiscordAttachmentURLs(Message after) {
+		return after
+		.getAttachments()
+		.stream()
+		.map(Attachment::getUrl);
+	}
+	
+	private void addFieldIfNotEmpty(EmbedBuilder eb, String fieldName, String fieldValue) {
+		if (!fieldValue.isEmpty()) {
+			eb.addField(fieldName, fieldValue, false);
+		}
 	}
 
 	private MessageEmbed buildMessageDeleteEmbed(User author, Channel channel, CachedMessage message) {
