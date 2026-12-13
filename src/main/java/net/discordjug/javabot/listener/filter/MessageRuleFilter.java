@@ -26,6 +26,9 @@ import net.discordjug.javabot.util.ExceptionLogger;
 import net.discordjug.javabot.util.GsonUtils;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.Message.Attachment;
+import net.dv8tion.jda.api.entities.User;
+import net.dv8tion.jda.api.events.message.MessageUpdateEvent;
+import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.utils.TimeUtil;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Message;
@@ -37,7 +40,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-public class MessageRuleFilter implements MessageFilter {
+public class MessageRuleFilter extends ListenerAdapter implements MessageFilter {
 
 	private final BotConfig botConfig;
 	private final MessageCache messageCache;
@@ -59,11 +62,7 @@ public class MessageRuleFilter implements MessageFilter {
 		MessageModificationStatus status = MessageModificationStatus.NOT_MODIFIED;
 		if (ruleToExecute != null) {
 			if (ruleToExecute.getAction() == MessageAction.BLOCK && !Checks.hasStaffRole(botConfig, content.event().getMember())) {
-				content.event().getMessage().delete()
-					.flatMap(_ -> content.event().getChannel().sendMessage(content.event().getAuthor().getAsMention() + " Your message has been deleted for moderative reasons. If you believe this happened by mistake, please contact the server staff."))
-					.delay(Duration.ofSeconds(60))
-					.flatMap(Message::delete)
-					.queue();
+				blockMessage(content.event().getMessage());
 				status = MessageModificationStatus.STOP_PROCESSING;
 			}
 			log(content, ruleToExecute, moderationConfig);
@@ -72,31 +71,75 @@ public class MessageRuleFilter implements MessageFilter {
 		return status;
 	}
 
+	@Override
+	public void onMessageUpdate(MessageUpdateEvent event) {
+		Guild guild = event.getGuild();
+		if (guild == null) {
+			return;
+		}
+		ModerationConfig moderationConfig = botConfig.get(guild).getModerationConfig();
+		Message msg = event.getMessage();
+		List<MessageRule> messageRules = moderationConfig.getMessageRules();
+
+		MessageRule ruleToExecute = null;
+		for (MessageRule rule : messageRules) {
+			if (matches(rule, msg.getAttachments(), msg, msg.getAuthor(), new StringBuilder(msg.getContentRaw()))) {
+				if (ruleToExecute == null || rule.getAction() == MessageAction.BLOCK) {
+					ruleToExecute = rule;
+				}
+			}
+		}
+		if (ruleToExecute == null) {
+			return;
+		}
+		if (ruleToExecute.getAction() == MessageAction.BLOCK && !Checks.hasStaffRole(botConfig, event.getMember())) {
+			blockMessage(msg);
+		}
+		log(ruleToExecute, moderationConfig, msg, msg.getAttachments(), "Message rule triggered on edited message");
+	}
+	
+	private void blockMessage(Message message) {
+		message.delete()
+			.flatMap(_ -> message.getChannel().sendMessage(message.getAuthor().getAsMention() + " Your message has been deleted for moderative reasons. If you believe this happened by mistake, please contact the server staff."))
+			.delay(Duration.ofSeconds(60))
+			.flatMap(Message::delete)
+			.queue();
+	}
+
 	private void log(MessageContent content, MessageRule ruleToExecute, ModerationConfig moderationConfig) {
+		log(ruleToExecute, moderationConfig, content.event().getMessage(), content.attachments(), "Message rule triggered");
+	}
+
+	private void log(MessageRule ruleToExecute, ModerationConfig moderationConfig, Message message, List<Attachment> attachments, String title) {
 		EmbedBuilder embed = messageCache.buildMessageCacheEmbed(
-				content.event().getMessage().getChannel(),
-				content.event().getMessage().getAuthor(),
-				CachedMessage.of(content.event().getMessage()), "Message content")
-			.setTitle("Message rule triggered")
+				message.getChannel(),
+				message.getAuthor(),
+				CachedMessage.of(message), "Message content")
+			.setTitle(title)
 			.addField("Rule description", "```\n" + GsonUtils.toJson(ruleToExecute) + "\n```", false);
-		if (!content.attachments().isEmpty()) {
-			embed.addField("Attachment hashes", computeAttachmentDescription(content.attachments()), false);
+		if (!attachments.isEmpty()) {
+			embed.addField("Attachment hashes", computeAttachmentDescription(attachments), false);
 		}
 		moderationConfig.getLogChannel().sendMessageEmbeds(embed.build()).queue();
 	}
 
 	private boolean matches(MessageContent content, MessageRule rule) {
-		if (rule.getMessageRegex() != null && !rule.getMessageRegex().matcher(content.messageText()).matches()) {
+		return matches(rule, content.attachments(), content.event().getMessage(), content.event().getAuthor(), content.messageText());
+	}
+
+	private boolean matches(MessageRule rule, List<Attachment> attachments, Message message, User author,
+			StringBuilder messageText) {
+		if (rule.getMessageRegex() != null && !rule.getMessageRegex().matcher(messageText).matches()) {
 			return false;
 		}
-		if (content.attachments().size() > rule.getMaxAttachments()) {
+		if (attachments.size() > rule.getMaxAttachments()) {
 			return false;
 		}
-		if (content.attachments().size() < rule.getMinAttachments()) {
+		if (attachments.size() < rule.getMinAttachments()) {
 			return false;
 		}
 		boolean matchesSHA = rule.getAttachmentSHAs().isEmpty();
-		for (Attachment attachment : content.attachments()) {
+		for (Attachment attachment : attachments) {
 			if (rule.getAttachmentNameRegex() != null && !rule.getAttachmentNameRegex().matcher(attachment.getFileName()).matches()) {
 				return false;
 			}
@@ -110,10 +153,10 @@ public class MessageRuleFilter implements MessageFilter {
 			return false;
 		}
 		if (rule.getNoMessagesFromAuthorBeforeSeconds() > 0) {
-			OffsetDateTime maxTime = content.event().getMessage().getTimeCreated()
+			OffsetDateTime maxTime = message.getTimeCreated()
 					.minusSeconds(rule.getNoMessagesFromAuthorBeforeSeconds());
-			long authorId = content.event().getAuthor().getIdLong();
-			return !hasMessagesOlderThan(maxTime, content.event().getGuild(), authorId);
+			long authorId = author.getIdLong();
+			return !hasMessagesOlderThan(maxTime, message.getGuild(), authorId);
 		}
 		return true;
 	}
