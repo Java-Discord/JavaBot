@@ -31,6 +31,7 @@ import net.dv8tion.jda.api.utils.FileUpload;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.dao.DataAccessException;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -165,11 +166,11 @@ public class StarboardManager extends ListenerAdapter {
 
 	private void addMessageToStarboard(Message message, long stars, @NotNull StarboardConfig config) throws DataAccessException {
 		if (stars < config.getReactionThreshold()) return;
-		MessageEmbed embed = buildStarboardEmbed(message);
+		List<MessageEmbed> embeds = buildStarboardEmbeds(message);
 		MessageCreateAction action = config.getStarboardChannel()
 				.sendMessage(String.format("%s %s", config.getEmojis().get(0), stars))
 				.addComponents(ActionRow.of(Button.link(message.getJumpUrl(), "Jump to Message")))
-				.setEmbeds(embed);
+				.setEmbeds(embeds);
 		List<Attachment> attachments = message.getAttachments();
 		
 		if(attachments.size() > 1) {
@@ -260,7 +261,7 @@ public class StarboardManager extends ListenerAdapter {
 		return true;
 	}
 
-	private @NotNull MessageEmbed buildStarboardEmbed(@NotNull Message message) {
+	private @NotNull List<MessageEmbed> buildStarboardEmbeds(@NotNull Message message) {
 		User author = message.getAuthor();
 		EmbedBuilder builder = new EmbedBuilder()
 				.setAuthor(UserUtils.getUserTag(author), message.getJumpUrl(), author.getEffectiveAvatarUrl())
@@ -268,18 +269,22 @@ public class StarboardManager extends ListenerAdapter {
 				.setDescription(message.getContentRaw())
 				.setFooter("#" + message.getChannel().getName());
 		
-		List<MessageEmbed> embeds = message.getEmbeds();
-		if(embeds.size() > 0) {
-			MessageEmbed firstEmbed = embeds.get(0);
+		List<MessageEmbed> originalEmbeds = message.getEmbeds();
+		List<MessageEmbed> additionalEmbeds = new ArrayList<>();
+		if(originalEmbeds.size() > 0) {
+			MessageEmbed firstEmbed = originalEmbeds.get(0);
 			for(Field field : firstEmbed.getFields()) {
 				builder.addField(field);
 			}
 			ImageInfo image = firstEmbed.getImage();
 			if(image != null && image.getUrl() != null) {
 				builder.setImage(image.getUrl());
+			} else if (isImageLikeEmbed(firstEmbed)) {
+				addImage(builder, firstEmbed, firstEmbed);
+				additionalEmbeds = getAdditionalEmbeds(originalEmbeds);
 			}
 			String desc = message.getContentRaw();
-			if(desc == null || desc.isEmpty()) {
+			if(desc == null || desc.isEmpty() && builder.getDescriptionBuilder().isEmpty()) {
 				builder.setDescription(firstEmbed.getDescription());
 			}
 		}
@@ -289,6 +294,35 @@ public class StarboardManager extends ListenerAdapter {
 			builder.setImage(attachments.get(0).getUrl());
 		}
 		
-		return builder.build();
+		List<MessageEmbed> finalEmbeds = new ArrayList<>();
+		finalEmbeds.add(builder.build());
+		finalEmbeds.addAll(additionalEmbeds);
+		
+		return finalEmbeds;
+	}
+
+	private List<MessageEmbed> getAdditionalEmbeds(List<MessageEmbed> originalEmbeds) {
+		List<MessageEmbed> additionalEmbeds = new ArrayList<>();
+		for(int i = 1; i < Math.min(originalEmbeds.size(), Message.MAX_EMBED_COUNT); i++) {
+			MessageEmbed embed = originalEmbeds.get(i);
+			if (isImageLikeEmbed(embed)) {
+				EmbedBuilder eb = new EmbedBuilder();
+				addImage(eb, originalEmbeds.get(0), embed);
+				additionalEmbeds.add(eb.build());
+			}
+		}
+		return additionalEmbeds;
+	}
+
+	private void addImage(EmbedBuilder eb, MessageEmbed firstEmbed, MessageEmbed embedToAddImage) {
+		// according to https://www.reddit.com/r/discordapp/comments/raz4kl/finally_a_way_to_display_multiple_images_in_an/,
+		// all embeds need to use the same URL to be combined into a single embed with multiple images
+		eb
+			.setImage(embedToAddImage.getUrl())
+			.setUrl(firstEmbed.getUrl());
+	}
+
+	private boolean isImageLikeEmbed(MessageEmbed embed) {
+		return embed.getType() == EmbedType.IMAGE || embed.getType() == EmbedType.VIDEO || embed.getType() == EmbedType.GIFV;
 	}
 }
