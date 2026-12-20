@@ -35,8 +35,7 @@ public class Plotter {
 	private static final int GRAPH_WIDTH = WIDTH - GRAPH_MARGIN_LEFT - GRAPH_MARGIN_RIGHT;
 	private static final int GRAPH_HEIGHT = HEIGHT - GRAPH_MARGIN_TOP - GRAPH_MARGIN_BOTTOM;
 	private static final int ARC_SIZE = 18;
-	private static final double BAR_WIDTH_RATIO = 0.42;
-	private static final int BAR_WIDTH_MAX = 110;
+	private static final double BAR_WIDTH_PERCENT = 0.5;								// represents bar width percentage from available space
 	private static final Font TITLE_FONT = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", TITLE_FONT_SIZE).orElseThrow();
 	private static final Font SUBTITLE_FONT = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", SUBTITLE_FONT_SIZE).orElseThrow();
 	private static final Font AXIS_FONT = ImageGenerationUtils.getResourceFont("assets/fonts/Uni-Sans-Heavy.ttf", AXIS_FONT_SIZE).orElseThrow();
@@ -163,7 +162,7 @@ public class Plotter {
 			Bar bar = entry.second();
 
 			int centerX = GRAPH_MARGIN_LEFT + (slotWidth * i) + (slotWidth / 2);
-			int barWidth = Math.min(BAR_WIDTH_MAX, (int) (slotWidth * BAR_WIDTH_RATIO));
+			int barWidth = (int) (slotWidth * BAR_WIDTH_PERCENT);
 			int barX = centerX - barWidth / 2;
 
 			drawBarLabel(graphics2D, axisMax, centerX, bar);
@@ -243,17 +242,7 @@ public class Plotter {
 	private double niceMaximum(double value) {
 		double magnitude = Math.pow(10, Math.floor(Math.log10(value)));
 		double normalized = value / magnitude;
-		double nice;
-
-		if (normalized <= 1) {
-			nice = 1;
-		} else if (normalized <= 2.5) {
-			nice = 2.5;
-		} else if (normalized <= 5) {
-			nice = 5;
-		} else {
-			nice = 10;
-		}
+		double nice = Math.ceil(normalized * 2) / 2.0;					// 2 = 0.5,  4 = 0.25,  5 = 0.2
 
 		return nice * magnitude;
 	}
