@@ -16,8 +16,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import com.zaxxer.hikari.HikariDataSource;
-import net.discordjug.javabot.RuntimeHintsConfiguration;
 import net.discordjug.javabot.data.h2db.DbHelper;
+import net.discordjug.javabot.native_image.RuntimeHintsConfiguration;
 import net.discordjug.javabot.systems.help.dao.HelpAccountRepository;
 import net.discordjug.javabot.systems.help.model.HelpAccount;
 

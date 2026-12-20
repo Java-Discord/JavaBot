@@ -20,7 +20,7 @@ import net.dv8tion.jda.api.entities.Member;
 /**
  * Creates graphical leaderboards.
  */
-class LeaderboardCreator implements AutoCloseable{
+public class LeaderboardCreator implements AutoCloseable{
 
 	private static final Color PRIMARY_COLOR = Color.WHITE;
 	private static final Color SECONDARY_COLOR = Color.decode("#414A52");
@@ -42,8 +42,7 @@ class LeaderboardCreator implements AutoCloseable{
 	 * @param logoName the name of the logo put at the top of the leaderboard or {@code null} if no logo shall be used
 	 * @throws IOException if anything goes wrong
 	 */
-	LeaderboardCreator(int numberOfEntries, String logoName) throws IOException{
-
+	public LeaderboardCreator(int numberOfEntries, String logoName) throws IOException{
 		int logoHeight = 0;
 		BufferedImage logo = null;
 		if (logoName != null) {
